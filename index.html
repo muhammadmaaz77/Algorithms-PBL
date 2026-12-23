@@ -1,0 +1,43 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Campus Route Finder</title>
+<style>body{font-family:Arial;max-width:900px;margin:auto;padding:16px;color:#14213d}textarea{width:100%;height:110px}
+select,button{padding:8px;margin:4px}button{background:#14213d;color:#fff;border:0}svg{width:100%;border:1px solid #ccc}
+#out{background:#eef2ff;padding:12px;white-space:pre-line}</style>
+<h1>Campus Route Finder (BFS)</h1>
+<p>Paths (one per line: PlaceA, PlaceB). Edit to test your own map.</p>
+<textarea id="t">Gate, Admin
+Gate, Parking
+Admin, Library
+Admin, CS Block
+Parking, Cafeteria
+Library, CS Block
+Library, Auditorium
+CS Block, Lab
+Cafeteria, Lab
+Cafeteria, Hostel
+Lab, Auditorium
+Hostel, Sports</textarea>
+From <select id="s"></select> To <select id="d"></select><button id="go">Find route</button>
+<div id="out">Choose two places.</div><svg id="m" viewBox="0 0 600 420"></svg>
+<script src="bfs.js"></script>
+<script>
+const $=i=>document.getElementById(i), esc=x=>x.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+let g, edges;
+function load(){
+  edges=$("t").value.split("\n").map(l=>l.split(",").map(x=>x.trim())).filter(p=>p.length==2&&p[0]&&p[1]);
+  g=buildGraph(edges);
+  for(const id of ["s","d"]){const old=$(id).value;$(id).innerHTML=[...g.keys()].map(n=>"<option>"+esc(n)+"</option>").join("");if(g.has(old))$(id).value=old;}
+  draw([]);
+}
+function draw(path){
+  const n=[...g.keys()], pos=new Map(n.map((k,i)=>[k,[300+230*Math.cos(2*Math.PI*i/n.length),210+170*Math.sin(2*Math.PI*i/n.length)]]));
+  const on=(a,b)=>path.some((x,i)=>(x==a&&path[i+1]==b)||(x==b&&path[i+1]==a));
+  $("m").innerHTML=edges.map(([a,b])=>`<line x1="${pos.get(a)[0]}" y1="${pos.get(a)[1]}" x2="${pos.get(b)[0]}" y2="${pos.get(b)[1]}" stroke="${on(a,b)?"#e63946":"#bbb"}" stroke-width="${on(a,b)?5:2}"/>`).join("")
+  +n.map(k=>{const [x,y]=pos.get(k);return `<circle cx="${x}" cy="${y}" r="10" fill="${path.includes(k)?"#e63946":"#14213d"}"/><text x="${x}" y="${y-15}" text-anchor="middle" font-size="13">${esc(k)}</text>`}).join("");
+}
+$("t").oninput=load;
+$("go").onclick=()=>{const r=bfs(g,$("s").value,$("d").value);
+  $("out").textContent=(r.path?`Route: ${r.path.join(" → ")}\nSteps: ${r.path.length-1}`:"No route found.")+`\nVisit order: ${r.order.join(", ")}`;
+  draw(r.path||[]);};
+load();
+</script>
